@@ -26,7 +26,8 @@ main =
         testProperty "ustar format" Tar.prop_write_read_ustar,
         testProperty "gnu format"   Tar.prop_write_read_gnu,
         testProperty "v7 format"    Tar.prop_write_read_v7,
-        testProperty "large filesize" Tar.prop_large_filesize
+        testProperty "large filesize" Tar.prop_large_filesize,
+        testProperty "pax path and linkpath" Tar.unit_pax_path_and_linkpath
       ]
 
     , testGroup "string table" [
