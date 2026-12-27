@@ -321,12 +321,14 @@ symlinkEntry name targetLink =
 longLinkEntry :: FilePath -> GenEntry content TarPath linkTarget
 longLinkEntry tarpath = Entry {
     entryTarPath     = TarPath [PS.pstr|././@LongLink|] mempty,
-    entryContent     = OtherEntryType 'L' (LBS.fromStrict $ posixToByteString $ toPosixString tarpath) (fromIntegral $ length tarpath),
+    entryContent     = OtherEntryType 'L' (LBS.fromStrict bs) (fromIntegral $ BS.length bs),
     entryPermissions = ordinaryFilePermissions,
     entryOwnership   = defaultOwnership,
     entryTime        = 0,
     entryFormat      = GnuFormat
   }
+  where
+    bs = posixToByteString $ toPosixString tarpath
 
 -- | [GNU extension](https://www.gnu.org/software/tar/manual/html_node/Standard.html)
 -- to store a link target too long to fit into 'Codec.Archive.Tar.Entry.entryTarPath'
@@ -338,12 +340,14 @@ longLinkEntry tarpath = Entry {
 longSymLinkEntry :: FilePath -> GenEntry content TarPath linkTarget
 longSymLinkEntry linkTarget = Entry {
     entryTarPath     = TarPath [PS.pstr|././@LongLink|] mempty,
-    entryContent     = OtherEntryType 'K' (LBS.fromStrict $ posixToByteString $ toPosixString linkTarget) (fromIntegral $ length linkTarget),
+    entryContent     = OtherEntryType 'K' (LBS.fromStrict bs) (fromIntegral $ BS.length bs),
     entryPermissions = ordinaryFilePermissions,
     entryOwnership   = defaultOwnership,
     entryTime        = 0,
     entryFormat      = GnuFormat
   }
+  where
+    bs = posixToByteString $ toPosixString linkTarget
 
 -- | A tar entry for a directory.
 --
@@ -497,11 +501,11 @@ splitLongPath :: FilePath -> ToTarPathResult
 splitLongPath path = case reverse (FilePath.Posix.splitPath path) of
   [] -> FileNameEmpty
   c : cs -> case packName nameMax (c :| cs) of
-    Nothing                 -> FileNameTooLong $ TarPath (toPosixString $ take 100 path) mempty
+    Nothing                 -> FileNameTooLong $ TarPath truncatedName mempty
     Just (name, [])         -> FileNameOK $! TarPath (toPosixString name) mempty
     Just (name, first:rest) -> case packName prefixMax remainder of
-      Nothing               -> FileNameTooLong $ TarPath (toPosixString $ take 100 path) mempty
-      Just (_     , _:_)    -> FileNameTooLong $ TarPath (toPosixString $ take 100 path) mempty
+      Nothing               -> FileNameTooLong $ TarPath truncatedName mempty
+      Just (_     , _:_)    -> FileNameTooLong $ TarPath truncatedName mempty
       Just (prefix, [])     -> FileNameOK $! TarPath (toPosixString name) (toPosixString prefix)
       where
         -- drop the '/' between the name and prefix:
@@ -512,16 +516,22 @@ splitLongPath path = case reverse (FilePath.Posix.splitPath path) of
     nameMax   = 100
     prefixMax = 155
 
+    byteLength :: FilePath -> Int
+    byteLength = BS.length . posixToByteString . toPosixString
+
+    truncatedName :: PosixString
+    truncatedName = byteToPosixString . BS.take nameMax . posixToByteString . toPosixString $ path
+
     packName :: Int -> NonEmpty FilePath -> Maybe (FilePath, [FilePath])
     packName maxLen (c :| cs)
       | n > maxLen         = Nothing
       | otherwise          = Just (packName' maxLen n [c] cs)
-      where n = length c
+      where n = byteLength c
 
     packName' :: Int -> Int -> [FilePath] -> [FilePath] -> (FilePath, [FilePath])
     packName' maxLen n ok (c:cs)
       | n' <= maxLen             = packName' maxLen n' (c:ok) cs
-                                     where n' = n + length c
+                                     where n' = n + byteLength c
     packName' _      _ ok    cs  = (FilePath.Posix.joinPath ok, cs)
 
 -- | The tar format allows just 100 ASCII characters for the 'SymbolicLink' and
@@ -537,11 +547,12 @@ instance NFData LinkTarget where
 -- string is longer than 100 characters or if it contains non-portable
 -- characters.
 toLinkTarget :: FilePath -> Maybe LinkTarget
-toLinkTarget path
-  | length path <= 100 = do
-    target <- toLinkTarget' path
-    Just $! LinkTarget (toPosixString target)
-  | otherwise = Nothing
+toLinkTarget path = do
+  target <- toLinkTarget' path
+  let ps = toPosixString target
+  if BS.length (posixToByteString ps) <= 100
+    then Just $! LinkTarget ps
+    else Nothing
 
 data LinkTargetException = IsAbsolute FilePath
                          | TooLong FilePath
