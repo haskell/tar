@@ -111,7 +111,7 @@ data TarIndex = TarIndex
   -- Mapping of sequences of filepath component ids to tar entry offsets.
   {-# UNPACK #-} !IntTrie -- key = PathComponentId, value = TarEntryOffset
 
-  -- The offset immediatly after the last entry, where we would append any
+  -- The offset immediately after the last entry, where we would append any
   -- additional entries.
   {-# UNPACK #-} !TarEntryOffset
 
@@ -489,12 +489,10 @@ deserialise bs
   | BS.length bs < 8
   = Nothing
 
+  -- Deserializing V1 is no longer supported: we serialise using V2 since tar-0.4.5.0
   | let ver = readWord32BE bs 0
   , ver == 1
-  = do let !finalOffset = readWord32BE bs 1
-       (stringTable, bs')  <- StringTable.deserialiseV1 (BS.unsafeDrop 8 bs)
-       (intTrie,     bs'') <- IntTrie.deserialise bs'
-       return (TarIndex stringTable intTrie finalOffset, bs'')
+  = Nothing
 
   | let ver = readWord32BE bs 0
   , ver == 2

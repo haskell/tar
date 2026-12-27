@@ -19,7 +19,6 @@ module Codec.Archive.Tar.Index.StringTable (
 
     serialise,
     serialiseSize,
-    deserialiseV1,
     deserialiseV2,
 
     index'
@@ -165,31 +164,6 @@ serialiseSize (StringTable strs offs _ids _ixs) =
       + BS.length strs
       + 4 * (fromIntegral ixEnd + 1)
       + 8 *  fromIntegral ixEnd
-
-deserialiseV1 :: BS.ByteString -> Maybe (StringTable id, BS.ByteString)
-deserialiseV1 bs
-  | BS.length bs >= 8
-  , let lenStrs = fromIntegral (readWord32BE bs 0)
-        lenArr  = fromIntegral (readWord32BE bs 1)
-        lenTotal= 8 + lenStrs + 4 * lenArr
-  , BS.length bs >= lenTotal
-  , let strs = BS.unsafeTake lenStrs (BS.unsafeDrop 8 bs)
-        arr  = A.array (0, fromIntegral lenArr - 1)
-                       [ (i, readWord32BE bs off)
-                       | (i, off) <- zip [0 .. fromIntegral lenArr - 1]
-                                         [offArrS,offArrS+4 .. offArrE]
-                       ]
-        ids  = A.array (0, fromIntegral lenArr - 1)
-                       [ (i,i) | i <- [0 .. fromIntegral lenArr - 1] ]
-        ixs  = ids -- two identity mappings
-        offArrS = 8 + lenStrs
-        offArrE = offArrS + 4 * lenArr - 1
-        !stringTable = StringTable strs arr ids ixs
-        !bs'         = BS.drop lenTotal bs
-  = Just (stringTable, bs')
-
-  | otherwise
-  = Nothing
 
 deserialiseV2 :: BS.ByteString -> Maybe (StringTable id, BS.ByteString)
 deserialiseV2 bs
