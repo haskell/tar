@@ -78,7 +78,7 @@ readWord32OffPtrBE ptr i = do
 
 readWord32BE :: BS.ByteString -> Int -> Word32
 readWord32BE (BS fptr len) i =
-    assert (i >= 0 && i+3 <= len - 1) $
+    assert (i >= 0 && len >= 4 && i <= (len - 4) `div` 4) $
     accursedUnutterablePerformIO $
       unsafeWithForeignPtr fptr $ \ptr -> do
         readWord32OffPtrBE (castPtr ptr) i
