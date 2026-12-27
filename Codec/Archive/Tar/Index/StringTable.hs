@@ -51,9 +51,9 @@ import Codec.Archive.Tar.Index.Utils
 --
 data StringTable id = StringTable
          {-# UNPACK #-} !BS.ByteString           -- all strings concatenated
-         {-# UNPACK #-} !(A.UArray Int32 Word32) -- string offset table
-         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string index to id table
-         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string id to index table
+         {-# UNPACK #-} !(A.UArray Int32 Word32) -- string offset table + the final offset for convenience (N+1 elements)
+         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string index to id table (N elements)
+         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string id to index table (N elements)
   deriving (Show)
 
 instance (Eq id, Enum id) => Eq (StringTable id) where
@@ -174,6 +174,7 @@ deserialiseV2 bs
                 + lenStrs
                 + 4 * lenArr
                 +(4 * (lenArr - 1)) * 2 -- offsets array is 1 longer
+  , lenArr >= 1
   , BS.length bs >= lenTotal
   , let strs    = BS.unsafeTake lenStrs (BS.unsafeDrop 8 bs)
         offs_bs = BS.unsafeDrop (8 + lenStrs) bs
@@ -190,11 +191,9 @@ deserialiseV2 bs
                   !r3 <- castArray <$> beToLe (fromIntegral lenArr - 1) ixs_bs
                   return (r1, r2, r3)
 
-
         !stringTable = StringTable strs offs ids ixs
         !bs_left     = BS.drop lenTotal bs
   = Just (stringTable, bs_left)
 
   | otherwise
   = Nothing
-

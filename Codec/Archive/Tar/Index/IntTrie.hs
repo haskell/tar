@@ -121,7 +121,7 @@ toList = concatMap (aux []) . (`completionsFrom` 0)
     aux ks (k, Completions cs) = concatMap (aux (k:ks)) cs
 
 -------------------------------------
--- Toplevel trie array construction
+-- Top level trie array construction
 --
 
 -- So constructing the t'IntTrie' as a whole is just a matter of stringing
