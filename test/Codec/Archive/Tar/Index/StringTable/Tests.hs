@@ -3,6 +3,7 @@ module Codec.Archive.Tar.Index.StringTable.Tests (
     prop_sorted,
     prop_finalise_unfinalise,
     prop_serialise_deserialise,
+    unit_deserialise_zero_lenArr,
     prop_serialiseSize,
  ) where
 
@@ -60,6 +61,13 @@ prop_serialise_deserialise strs =
   where
     strtable :: StringTable Int
     strtable = construct strs
+
+unit_deserialise_zero_lenArr :: Property
+unit_deserialise_zero_lenArr = once $
+  let zeroHeader = BS.pack [0, 0, 0, 0, 0, 0, 0, 0]
+      zeroPadded = BS.pack (replicate 16 0)
+   in (deserialiseV2 zeroHeader :: Maybe (StringTable Int, BS.ByteString)) === Nothing
+      .&&. (deserialiseV2 zeroPadded :: Maybe (StringTable Int, BS.ByteString)) === Nothing
 
 prop_serialiseSize :: [BS.ByteString] -> Property
 prop_serialiseSize strs =
