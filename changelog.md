@@ -73,7 +73,7 @@
       to 255 characters. To list filenames properly use `decodeLongNames`,
       followed by `entryTarPath`.
   * Fix handling of hardlinks and symlinks.
-  * Handle > 8 GB files insted of silent corruption.
+  * Handle > 8 GB files instead of silent corruption.
   * Prohibit non-ASCII file names instead of silent corruption.
   * Set permissions on extracted files.
   * Ignore FAT32 errors when setting modification time.
@@ -110,11 +110,11 @@
 
 ## 0.5.0.2 Duncan Coutts <duncan@community.haskell.org> April 2016
 
-  * Fix compatability when using ghc-7.4.x and directory >= 1.2.3
+  * Fix compatibility when using ghc-7.4.x and directory >= 1.2.3
 
 ## 0.5.0.1 Duncan Coutts <duncan@community.haskell.org> January 2016
 
-  * Fix compatability with directory-1.2.3+
+  * Fix compatibility with directory-1.2.3+
 
 ## 0.5.0.0 Duncan Coutts <duncan@community.haskell.org> January 2016
 

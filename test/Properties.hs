@@ -33,7 +33,6 @@ main =
         testProperty "construction" StringTable.prop_valid,
         testProperty "sorted"       StringTable.prop_sorted,
         testProperty "serialise"    StringTable.prop_serialise_deserialise,
-        testProperty "deserialiseV1" StringTable.prop_deserialiseV1,
         testProperty "zero lenArr"  StringTable.unit_deserialise_zero_lenArr,
         testProperty "size"         StringTable.prop_serialiseSize,
         testProperty "unfinalise"   StringTable.prop_finalise_unfinalise

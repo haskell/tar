@@ -6,9 +6,9 @@ module Codec.Archive.Tar.Index.Utils
   , beToLe
   ) where
 
-import Data.ByteString as BS
 import Control.Exception (assert)
-
+import Data.Bits (shiftR)
+import Data.ByteString as BS
 import Data.ByteString.Internal (ByteString(..), unsafeWithForeignPtr, accursedUnutterablePerformIO)
 import GHC.Int (Int(..), Int32)
 import GHC.Word (Word32(..), byteSwap32)
@@ -78,7 +78,7 @@ readWord32OffPtrBE ptr i = do
 
 readWord32BE :: BS.ByteString -> Int -> Word32
 readWord32BE (BS fptr len) i =
-    assert (i >= 0 && len >= 4 && i <= (len - 4) `div` 4) $
+    assert (i >= 0 && i < len `shiftR` 2) $
     accursedUnutterablePerformIO $
       unsafeWithForeignPtr fptr $ \ptr -> do
         readWord32OffPtrBE (castPtr ptr) i

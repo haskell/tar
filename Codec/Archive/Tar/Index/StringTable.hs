@@ -19,7 +19,6 @@ module Codec.Archive.Tar.Index.StringTable (
 
     serialise,
     serialiseSize,
-    deserialiseV1,
     deserialiseV2,
 
     index'
@@ -52,9 +51,9 @@ import Codec.Archive.Tar.Index.Utils
 --
 data StringTable id = StringTable
          {-# UNPACK #-} !BS.ByteString           -- all strings concatenated
-         {-# UNPACK #-} !(A.UArray Int32 Word32) -- string offset table
-         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string index to id table
-         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string id to index table
+         {-# UNPACK #-} !(A.UArray Int32 Word32) -- string offset table + the final offset for convenience (N+1 elements)
+         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string index to id table (N elements)
+         {-# UNPACK #-} !(A.UArray Int32 Int32)  -- string id to index table (N elements)
   deriving (Show)
 
 instance (Eq id, Enum id) => Eq (StringTable id) where
@@ -166,31 +165,6 @@ serialiseSize (StringTable strs offs _ids _ixs) =
       + 4 * (fromIntegral ixEnd + 1)
       + 8 *  fromIntegral ixEnd
 
-deserialiseV1 :: BS.ByteString -> Maybe (StringTable id, BS.ByteString)
-deserialiseV1 bs
-  | BS.length bs >= 8
-  , let lenStrsI  = toInteger (readWord32BE bs 0)
-        lenArrI   = toInteger (readWord32BE bs 1)
-        lenTotalI = 8 + lenStrsI + 4 * lenArrI
-  , lenArrI >= 1
-  , lenArrI - 1 <= toInteger (maxBound :: Int32)
-  , lenTotalI <= toInteger (BS.length bs)
-  , let lenStrs  = fromInteger lenStrsI
-        lenArr   = fromInteger lenArrI
-        lenTotal = fromInteger lenTotalI
-        strs     = BS.unsafeTake lenStrs (BS.unsafeDrop 8 bs)
-        offs_bs  = BS.unsafeDrop (8 + lenStrs) bs
-        !offs    = unsafePerformIO $ beToLe (fromIntegral (lenArr :: Int)) offs_bs
-        ids      = A.array (0, fromIntegral lenArr - 2)
-                           [ (i, i) | i <- [0 .. fromIntegral lenArr - 2] ]
-        ixs      = ids -- two identity mappings
-        !stringTable = StringTable strs offs ids ixs
-        !bs'         = BS.drop lenTotal bs
-  = Just (stringTable, bs')
-
-  | otherwise
-  = Nothing
-
 deserialiseV2 :: BS.ByteString -> Maybe (StringTable id, BS.ByteString)
 deserialiseV2 bs
   | BS.length bs >= 8
@@ -221,11 +195,9 @@ deserialiseV2 bs
                   !r3 <- castArray <$> beToLe (fromIntegral (lenArr - 1)) ixs_bs
                   return (r1, r2, r3)
 
-
         !stringTable = StringTable strs offs ids ixs
         !bs_left     = BS.drop lenTotal bs
   = Just (stringTable, bs_left)
 
   | otherwise
   = Nothing
-
